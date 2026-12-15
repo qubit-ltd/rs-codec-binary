@@ -2,7 +2,7 @@
 name = "qubit-codec-binary"
 version = "0.9.6"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.100.1"
 authors = ["Haixing Hu <starfish.hu@gmail.com>"]
 license = "Apache-2.0"
 repository = "https://github.com/qubit-ltd/rs-codec-binary"
@@ -33,8 +33,8 @@ sanitizers = ["address"]
 
 [dependencies]
 thiserror = "^2.0"
-qubit-utils = "^0.3"
-qubit-codec = "^0.17"
+qubit-utils = "^0.4"
+qubit-codec = { version = "^0.18", path = "../rs-codec" }
 
 
 [dev-dependencies]

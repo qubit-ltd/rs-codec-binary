@@ -11,7 +11,7 @@ cargo-fuzz = true
 [dependencies]
 leb128 = "^0.2"
 libfuzzer-sys = "^0.4"
-qubit-codec = "^0.17"
+qubit-codec = { version = "^0.18", path = "../../rs-codec" }
 qubit-codec-binary = { version = "^0.9", path = "../" }
 
 [[bin]]

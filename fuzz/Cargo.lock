@@ -86,9 +86,7 @@ dependencies = [
 
 [[package]]
 name = "qubit-codec"
-version = "0.17.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41732164378c301d0a218e78c208cf69862f1007c06270394d04b324f5befef0"
+version = "0.18.0"
 dependencies = [
  "qubit-utils",
  "thiserror",
@@ -115,9 +113,9 @@ dependencies = [
 
 [[package]]
 name = "qubit-utils"
-version = "0.3.6"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d283413cb30f5ed919c9a4afbafadb6b82d35e419993b2a1f9167b9b9939c97a"
+checksum = "724c1ec67e0d4dd487bf5bcd9691bfbbfaedbe94f63fb0a64bb28e46aa87f584"
 
 [[package]]
 name = "quote"
