@@ -42,9 +42,7 @@ let compact_len = unsafe {
 assert_eq!(&[0xac, 0x02], &compact[..compact_len]);
 ```
 
-For ordinary one-value conversion, prefer the checked adapters from
-`qubit-codec`; they own the temporary buffer and keep the unsafe boundary
-inside the adapter:
+For ordinary one-value conversion, prefer the checked adapters from qubit-codec. They keep the unsafe boundary inside the adapter.
 
 ```rust
 use qubit_codec::{
