@@ -44,7 +44,8 @@ where
     assert_eq!(0xa5, direct_storage[required + 1]);
 
     let mut trait_storage = vec![0xa5; required + 2];
-    // SAFETY: The unchanged stateless codec and value require exactly this width.
+    // SAFETY: The unchanged stateless codec and value require exactly this
+    // width.
     let exact_written = unsafe { Codec::encode(&mut codec, &value, &mut trait_storage[..1 + required], 1) }.unwrap();
     assert_eq!(required, exact_written);
     assert_eq!(&reference[..written], &trait_storage[1..1 + required]);

@@ -114,9 +114,7 @@ fn test_invalid_errors_allow_last_consumed_index_at_usize_max() {
 fn test_invalid_errors_reject_consumed_span_overflow_at_usize_max() {
     let consumed = nonzero(2);
 
-    let malformed = std::panic::catch_unwind(|| {
-        Leb128DecodeError::malformed(usize::MAX, usize::MAX, consumed)
-    });
+    let malformed = std::panic::catch_unwind(|| Leb128DecodeError::malformed(usize::MAX, usize::MAX, consumed));
     let noncanonical = std::panic::catch_unwind(|| Leb128DecodeError::noncanonical(usize::MAX, consumed));
 
     assert!(malformed.is_err());

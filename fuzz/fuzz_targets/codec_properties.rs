@@ -199,8 +199,8 @@ macro_rules! assert_binary_roundtrip {
         let expected: $ty = $value;
         let expected_bytes = expected.$bytes_method();
         let mut output = [0xA5_u8; BinaryCodec::<$ty, $order>::MAX_ENCODE_UNITS_PER_VALUE + 2];
-        // SAFETY: Index one leaves the declared fixed-width capacity and a trailing
-        // guard.
+        // SAFETY: Index one leaves the declared fixed-width capacity and a
+        // trailing guard.
         let written = unsafe { BinaryCodec::<$ty, $order>::encode(expected, &mut output, 1) };
         assert_eq!(BinaryCodec::<$ty, $order>::MAX_ENCODE_UNITS_PER_VALUE, written);
         assert_eq!(
@@ -224,8 +224,8 @@ macro_rules! assert_binary_float_roundtrip {
         let expected: $ty = $value;
         let expected_bytes = expected.to_bits().$bytes_method();
         let mut output = [0xA5_u8; BinaryCodec::<$ty, $order>::MAX_ENCODE_UNITS_PER_VALUE + 2];
-        // SAFETY: Index one leaves the declared fixed-width capacity and a trailing
-        // guard.
+        // SAFETY: Index one leaves the declared fixed-width capacity and a
+        // trailing guard.
         let written = unsafe { BinaryCodec::<$ty, $order>::encode(expected, &mut output, 1) };
         assert_eq!(BinaryCodec::<$ty, $order>::MAX_ENCODE_UNITS_PER_VALUE, written);
         assert_eq!(

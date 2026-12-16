@@ -69,7 +69,8 @@ fn assert_decode_offset_cases<C>(
                     DecodeFailure::invalid(source, source.consumed().expect("invalid fixture must consume bytes"))
                 }
             });
-            // SAFETY: Every binary codec tested here requires one readable byte.
+            // SAFETY: Every binary codec tested here requires one readable
+            // byte.
             let actual_trait = unsafe { Codec::decode(&mut C::default(), &input, offset) };
             assert_eq!(expected_trait, actual_trait, "{label}: trait decode");
         }
@@ -134,7 +135,8 @@ fn test_decode_offset_truncated_u8_terminal_payload() {
             let mut input: Vec<u8> = [0x00, 0x80, 0xff].into_iter().cycle().take(offset).collect();
             input.push(0x81);
 
-            // SAFETY: The single-byte fixture is readable at every tested offset.
+            // SAFETY: The single-byte fixture is readable at every tested
+            // offset.
             let actual = unsafe { decode(&input, offset) };
             let error = actual.expect_err("a truncated terminal payload must be incomplete");
             assert_eq!(Leb128DecodeErrorKind::Incomplete, error.kind());
@@ -145,7 +147,8 @@ fn test_decode_offset_truncated_u8_terminal_payload() {
             assert_eq!(Some(1), error.available());
 
             let expected = Err(DecodeFailure::incomplete_with_source(error, nonzero(2)));
-            // SAFETY: The codec requires one readable byte at the supplied offset.
+            // SAFETY: The codec requires one readable byte at the supplied
+            // offset.
             let actual = unsafe { Codec::decode(&mut C::default(), &input, offset) };
             assert_eq!(expected, actual, "trait mapping offset={offset}");
             let failure = actual.expect_err("trait decode must preserve incomplete status");

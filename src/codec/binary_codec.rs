@@ -73,6 +73,16 @@ pub struct BinaryCodec<T, O> {
 }
 
 impl<T, O> Hash for BinaryCodec<T, O> {
+    /// Hashes the codec marker without requiring bounds on `T` or `O`.
+    ///
+    /// # Type Parameters
+    ///
+    /// - `H`: The hasher type.
+    ///
+    /// # Parameters
+    ///
+    /// - `self`: The codec marker to hash.
+    /// - `state`: The hasher state to update.
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
         Hash::hash(&self.marker, state);
     }
