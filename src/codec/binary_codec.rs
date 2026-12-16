@@ -7,6 +7,7 @@
 // =============================================================================
 
 use core::convert::Infallible;
+use core::hash::Hash;
 use core::marker::PhantomData;
 use core::num::NonZeroUsize;
 
@@ -65,10 +66,16 @@ use qubit_utils::nonzero;
 /// let mut output = [0_u8; 1];
 /// let _ = unsafe { BinaryCodec::<u8, Strict>::encode(1, &mut output, 0) };
 /// ```
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct BinaryCodec<T, O> {
     /// Associates the value and byte-order types without storing either one.
     marker: PhantomData<fn() -> (T, O)>,
+}
+
+impl<T, O> Hash for BinaryCodec<T, O> {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        Hash::hash(&self.marker, state);
+    }
 }
 
 impl<O> BinaryCodec<u8, O>
@@ -98,12 +105,15 @@ where
     ///
     /// # Safety
     ///
-    /// The caller must guarantee that `input.as_ptr().add(input_index)` is
-    /// valid to read [`Self::MIN_UNITS_PER_VALUE`] bytes.
+    /// The caller must guarantee that `input_index < input.len()` and that
+    /// the byte at that index is readable.
     #[must_use]
     #[inline]
     pub unsafe fn decode(input: &[u8], input_index: usize) -> (u8, NonZeroUsize) {
-        debug_assert!(input_index + Self::MIN_UNITS_PER_VALUE <= input.len());
+        debug_assert!(
+            input.len().saturating_sub(input_index) >= Self::MIN_UNITS_PER_VALUE,
+            "BinaryCodec decode requires sufficient readable bytes",
+        );
 
         // SAFETY: The caller guarantees that the indexed byte is readable.
         (
@@ -130,11 +140,14 @@ where
     ///
     /// # Safety
     ///
-    /// The caller must guarantee that `output.as_mut_ptr().add(output_index)`
-    /// is valid to write [`Self::MAX_ENCODE_UNITS_PER_VALUE`] bytes.
+    /// The caller must guarantee that `output_index < output.len()` and that
+    /// the byte at that index is writable.
     #[inline]
     pub unsafe fn encode(value: u8, output: &mut [u8], output_index: usize) -> usize {
-        debug_assert!(output_index + Self::MAX_ENCODE_UNITS_PER_VALUE <= output.len());
+        debug_assert!(
+            output.len().saturating_sub(output_index) >= Self::MAX_ENCODE_UNITS_PER_VALUE,
+            "BinaryCodec encode requires sufficient writable bytes",
+        );
 
         // SAFETY: The caller guarantees that the indexed byte is writable.
         unsafe {
@@ -247,12 +260,15 @@ where
     ///
     /// # Safety
     ///
-    /// The caller must guarantee that `input.as_ptr().add(input_index)` is
-    /// valid to read [`Self::MIN_UNITS_PER_VALUE`] bytes.
+    /// The caller must guarantee that `input_index < input.len()` and that
+    /// the byte at that index is readable.
     #[must_use]
     #[inline]
     pub unsafe fn decode(input: &[u8], input_index: usize) -> (i8, NonZeroUsize) {
-        debug_assert!(input_index + Self::MIN_UNITS_PER_VALUE <= input.len());
+        debug_assert!(
+            input.len().saturating_sub(input_index) >= Self::MIN_UNITS_PER_VALUE,
+            "BinaryCodec decode requires sufficient readable bytes",
+        );
 
         // SAFETY: The caller guarantees that the indexed byte is readable.
         (
@@ -279,11 +295,14 @@ where
     ///
     /// # Safety
     ///
-    /// The caller must guarantee that `output.as_mut_ptr().add(output_index)`
-    /// is valid to write [`Self::MAX_ENCODE_UNITS_PER_VALUE`] bytes.
+    /// The caller must guarantee that `output_index < output.len()` and that
+    /// the byte at that index is writable.
     #[inline]
     pub unsafe fn encode(value: i8, output: &mut [u8], output_index: usize) -> usize {
-        debug_assert!(output_index + Self::MAX_ENCODE_UNITS_PER_VALUE <= output.len());
+        debug_assert!(
+            output.len().saturating_sub(output_index) >= Self::MAX_ENCODE_UNITS_PER_VALUE,
+            "BinaryCodec encode requires sufficient writable bytes",
+        );
 
         // SAFETY: The caller guarantees that the indexed byte is writable.
         unsafe {
@@ -1073,6 +1092,8 @@ macro_rules! impl_native_integer_binary_codec {
                     "BinaryCodec decode requires sufficient readable bytes",
                 );
 
+                // SAFETY: The caller guarantees the full fixed-width range is
+                // inside `input`; the helper performs an unaligned native read.
                 let raw = unsafe { UncheckedSlice::read_ne_unaligned(input, input_index) };
                 (raw, nonzero(Self::MIN_UNITS_PER_VALUE))
             }
@@ -1098,6 +1119,8 @@ macro_rules! impl_native_integer_binary_codec {
             pub unsafe fn encode(value: $ty, output: &mut [u8], output_index: usize) -> usize {
                 debug_assert!(output.len().saturating_sub(output_index) >= Self::MAX_ENCODE_UNITS_PER_VALUE);
 
+                // SAFETY: The caller guarantees the full fixed-width range is
+                // inside `output`; the helper performs an unaligned native write.
                 unsafe { UncheckedSlice::write_ne_unaligned(output, output_index, value) };
                 Self::MAX_ENCODE_UNITS_PER_VALUE
             }
@@ -1137,6 +1160,8 @@ macro_rules! impl_native_integer_binary_codec {
                 input: &[u8],
                 input_index: usize,
             ) -> Result<($ty, NonZeroUsize), DecodeFailure<Self::DecodeError>> {
+                // SAFETY: The caller's `Codec::decode` preconditions guarantee
+                // the range required by the forwarded inherent method.
                 Ok(unsafe { Self::decode(input, input_index) })
             }
 
@@ -1163,6 +1188,8 @@ macro_rules! impl_native_integer_binary_codec {
                 output: &mut [u8],
                 output_index: usize,
             ) -> Result<usize, Self::EncodeError> {
+                // SAFETY: The caller's `Codec::encode` preconditions guarantee
+                // the range required by the forwarded inherent method.
                 unsafe { Self::encode(*value, output, output_index) };
                 Ok(Self::MAX_ENCODE_UNITS_PER_VALUE)
             }
@@ -1202,6 +1229,8 @@ macro_rules! impl_native_float_binary_codec {
             pub unsafe fn decode(input: &[u8], input_index: usize) -> ($ty, NonZeroUsize) {
                 debug_assert!(input.len().saturating_sub(input_index) >= Self::MIN_UNITS_PER_VALUE);
 
+                // SAFETY: The caller guarantees the full fixed-width range is
+                // inside `input`; the helper performs an unaligned native read.
                 let raw = unsafe { UncheckedSlice::read_ne_unaligned(input, input_index) };
                 (<$ty>::from_bits(raw), nonzero(Self::MIN_UNITS_PER_VALUE))
             }
@@ -1231,6 +1260,8 @@ macro_rules! impl_native_float_binary_codec {
                     "BinaryCodec encode requires sufficient writable bytes",
                 );
 
+                // SAFETY: The caller guarantees the full fixed-width range is
+                // inside `output`; the helper performs an unaligned native write.
                 unsafe { UncheckedSlice::write_ne_unaligned(output, output_index, value.to_bits()) };
                 Self::MAX_ENCODE_UNITS_PER_VALUE
             }
@@ -1270,6 +1301,8 @@ macro_rules! impl_native_float_binary_codec {
                 input: &[u8],
                 input_index: usize,
             ) -> Result<($ty, NonZeroUsize), DecodeFailure<Self::DecodeError>> {
+                // SAFETY: The caller's `Codec::decode` preconditions guarantee
+                // the range required by the forwarded inherent method.
                 Ok(unsafe { Self::decode(input, input_index) })
             }
 
@@ -1296,6 +1329,8 @@ macro_rules! impl_native_float_binary_codec {
                 output: &mut [u8],
                 output_index: usize,
             ) -> Result<usize, Self::EncodeError> {
+                // SAFETY: The caller's `Codec::encode` preconditions guarantee
+                // the range required by the forwarded inherent method.
                 unsafe { Self::encode(*value, output, output_index) };
                 Ok(Self::MAX_ENCODE_UNITS_PER_VALUE)
             }
