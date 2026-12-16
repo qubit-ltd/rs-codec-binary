@@ -17,7 +17,7 @@ reader or writer in the codec layer.
 ```toml
 [dependencies]
 qubit-codec-binary = "0.9"
-qubit-codec = "0.17"
+qubit-codec = "0.18"
 ```
 
 ## Quick Start
@@ -64,6 +64,11 @@ let mut decoder =
 let decoded = decoder.decode(&encoded).expect("encoded value is valid");
 assert_eq!(300, decoded);
 ```
+
+The decoder borrows its input slice. If it reports incomplete input, the outer
+caller must retain those bytes, append newly received data, and retry. The
+checked encoder returns an owned byte buffer; its errors distinguish a value
+outside the codec's range, output-capacity overflow, and allocation failure.
 
 The low-level `encode` and `decode` methods are `unsafe`: the caller must
 ensure the documented readable or writable capacity before calling them.

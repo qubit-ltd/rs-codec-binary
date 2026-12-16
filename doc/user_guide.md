@@ -37,7 +37,7 @@ entering the unsafe layer; the decoder supplies a complete record slice.
 ```toml
 [dependencies]
 qubit-codec-binary = "0.9"
-qubit-codec = "0.17"
+qubit-codec = "0.18"
 ```
 
 Import byte-order markers and the shared `Codec` trait from `qubit-codec`.
@@ -62,6 +62,12 @@ let mut decoder =
 let decoded = decoder.decode(&encoded).expect("encoded value is valid");
 assert_eq!(300, decoded);
 ```
+
+The decoder borrows the input slice for the call. When decoding reports
+incomplete input, the outer caller must retain the truncated bytes, append
+newly received bytes, and retry. The checked encoder returns an owned byte
+buffer. Its errors distinguish a value outside the codec's range, output
+capacity overflow, and allocation failure.
 
 `CodecValueDecoder::decode` expects a slice containing exactly one value. An
 empty slice is reported as incomplete input, while bytes after the decoded
@@ -147,7 +153,8 @@ of the rejected over-width value. Recover at an outer framing boundary or a
 trusted checkpoint instead of automatically treating the remaining bytes as
 the next field. Direct codec calls do not advance a caller-owned cursor.
 Incomplete input has no consumed count; retain its prefix when the outer layer
-can supply more bytes.
+can supply more bytes. The decoder borrows the supplied slice and never owns or
+extends that input.
 
 The checked single-value path returns
 `TranscodeDecodeError<Leb128DecodeError>`. Framework failures such as an empty
