@@ -16,7 +16,7 @@
 ```toml
 [dependencies]
 qubit-codec-binary = "0.9"
-qubit-codec = "0.17"
+qubit-codec = "0.18"
 ```
 
 ## 快速开始
@@ -62,6 +62,10 @@ let mut decoder =
 let decoded = decoder.decode(&encoded).expect("编码结果有效");
 assert_eq!(300, decoded);
 ```
+
+解码器借用传入的输入 slice。若报告输入不完整，外围调用方必须保留这些字节，追加
+新收到的数据后再重试。检查型编码器返回自有字节缓冲区；其错误会区分值超出 codec 的表示
+范围、输出容量溢出和分配失败。
 
 底层 `encode` 与 `decode` 方法是 `unsafe`：调用前必须满足文档规定的可读或
 可写容量条件。只有当外围协议代码已经建立这些边界，或经过测量确认热路径确有

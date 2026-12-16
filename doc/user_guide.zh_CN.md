@@ -34,7 +34,7 @@
 ```toml
 [dependencies]
 qubit-codec-binary = "0.9"
-qubit-codec = "0.17"
+qubit-codec = "0.18"
 ```
 
 字节序标记与共享 `Codec` trait 请从 `qubit-codec` 导入。普通的单值转换建议使用
@@ -58,6 +58,10 @@ let mut decoder =
 let decoded = decoder.decode(&encoded).expect("编码结果有效");
 assert_eq!(300, decoded);
 ```
+
+解码器在本次调用中借用输入 slice。若解码报告输入不完整，外围调用方必须保留截断的
+字节，追加新收到的数据后再重试。检查型编码器返回自有字节缓冲区；其错误会区分值
+超出 codec 的表示范围、输出容量溢出和分配失败。
 
 `CodecValueDecoder::decode` 要求输入 slice 恰好包含一个值。空 slice 会报告输入不完整；
 解出一个值后仍有剩余字节，则会报告尾随输入。定长字段应先按已知宽度切出对应 slice，
