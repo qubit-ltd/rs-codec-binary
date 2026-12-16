@@ -8,6 +8,7 @@
 
 use core::convert::Infallible;
 use core::hash::Hash;
+use core::hash::Hasher;
 use core::marker::PhantomData;
 use core::num::NonZeroUsize;
 
@@ -83,7 +84,7 @@ impl<T, O> Hash for BinaryCodec<T, O> {
     ///
     /// - `self`: The codec marker to hash.
     /// - `state`: The hasher state to update.
-    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+    fn hash<H: Hasher>(&self, state: &mut H) {
         Hash::hash(&self.marker, state);
     }
 }
