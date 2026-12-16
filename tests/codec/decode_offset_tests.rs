@@ -13,6 +13,7 @@ use qubit_codec::Codec;
 use qubit_codec::DecodeFailure;
 use qubit_codec_binary::Leb128Codec;
 use qubit_codec_binary::Leb128DecodeError;
+use qubit_codec_binary::Leb128DecodeErrorKind;
 use qubit_codec_binary::NonStrict;
 use qubit_codec_binary::Strict;
 use qubit_codec_binary::ZigZagCodec;
@@ -121,4 +122,47 @@ fn test_decode_offset_zig_zag() {
     check!(i64);
     check!(i128);
     check!(isize);
+}
+
+#[test]
+fn test_decode_offset_truncated_u8_terminal_payload() {
+    fn check<C>(decode: unsafe fn(&[u8], usize) -> DecodeResult<u8>)
+    where
+        C: Codec<Value = u8, Unit = u8, DecodeError = Leb128DecodeError> + Default,
+    {
+        for offset in [0, 1, 3, 7] {
+            let mut input: Vec<u8> = [0x00, 0x80, 0xff].into_iter().cycle().take(offset).collect();
+            input.push(0x81);
+
+            // SAFETY: The single-byte fixture is readable at every tested offset.
+            let actual = unsafe { decode(&input, offset) };
+            let error = actual.expect_err("a truncated terminal payload must be incomplete");
+            assert_eq!(Leb128DecodeErrorKind::Incomplete, error.kind());
+            assert_eq!(offset, error.start_index());
+            assert_eq!(offset + 1, error.error_index());
+            assert_eq!(None, error.consumed());
+            assert_eq!(Some(2), error.required().map(NonZeroUsize::get));
+            assert_eq!(Some(1), error.available());
+
+            let expected = Err(DecodeFailure::incomplete_with_source(error, nonzero(2)));
+            // SAFETY: The codec requires one readable byte at the supplied offset.
+            let actual = unsafe { Codec::decode(&mut C::default(), &input, offset) };
+            assert_eq!(expected, actual, "trait mapping offset={offset}");
+            let failure = actual.expect_err("trait decode must preserve incomplete status");
+            assert_eq!(Some(nonzero(2)), failure.required_total());
+            assert_eq!(None, failure.consumed_units());
+            let source = failure
+                .incomplete_source()
+                .expect("trait decode must preserve codec error context");
+            assert_eq!(Leb128DecodeErrorKind::Incomplete, source.kind());
+            assert_eq!(offset, source.start_index());
+            assert_eq!(offset + 1, source.error_index());
+            assert_eq!(None, source.consumed());
+            assert_eq!(Some(2), source.required().map(NonZeroUsize::get));
+            assert_eq!(Some(1), source.available());
+        }
+    }
+
+    check::<Leb128Codec<u8, NonStrict>>(Leb128Codec::<u8, NonStrict>::decode);
+    check::<Leb128Codec<u8, Strict>>(Leb128Codec::<u8, Strict>::decode);
 }

@@ -51,6 +51,8 @@ macro_rules! assert_decode_policies {
         assert_policy_results(
             $input,
             $codec::<$ty, NonStrict>::MAX_DECODE_UNITS_PER_VALUE,
+            <$ty>::BITS,
+            stringify!($ty).starts_with('i') && stringify!($codec) != "ZigZagCodec",
             strict,
             non_strict,
         );
@@ -293,13 +295,15 @@ fn decode_arbitrary_input(input: &[u8]) {
 fn assert_policy_results<T>(
     input: &[u8],
     max_bytes: usize,
+    bits: u32,
+    signed: bool,
     strict: Result<(T, NonZeroUsize), Leb128DecodeError>,
     non_strict: Result<(T, NonZeroUsize), Leb128DecodeError>,
 ) where
     T: Copy + Debug + PartialEq,
 {
-    assert_decode_result_metadata(input, max_bytes, &strict, true);
-    assert_decode_result_metadata(input, max_bytes, &non_strict, false);
+    assert_decode_result_metadata(input, max_bytes, bits, signed, &strict, true);
+    assert_decode_result_metadata(input, max_bytes, bits, signed, &non_strict, false);
 
     match (strict, non_strict) {
         (Ok(expected), Ok(actual)) => assert_eq!(expected, actual),
@@ -321,6 +325,8 @@ fn assert_policy_results<T>(
 fn assert_decode_result_metadata<T>(
     input: &[u8],
     max_bytes: usize,
+    bits: u32,
+    signed: bool,
     result: &Result<(T, NonZeroUsize), Leb128DecodeError>,
     strict: bool,
 ) {
@@ -352,12 +358,40 @@ fn assert_decode_result_metadata<T>(
                     assert_eq!(None, error.required());
                     assert_eq!(None, error.available());
                     assert_eq!(None, error.additional());
+                    if error.is_malformed() {
+                        assert!(input.len() >= max_bytes);
+                        assert!(input[..max_bytes - 1].iter().all(|byte| byte & 0x80 != 0));
+                        assert_eq!(max_bytes, consumed);
+
+                        let final_byte = input[max_bytes - 1];
+                        if final_byte & 0x80 == 0 {
+                            assert!(!final_payload_fits(final_byte, bits, max_bytes - 1, signed));
+                        }
+                    }
                     if error.is_noncanonical() {
                         assert!(strict);
                         assert_eq!(0, input[consumed - 1] & 0x80);
                     }
                 }
             }
+        }
+    }
+}
+
+/// Checks whether the terminal payload fits the target integer width.
+fn final_payload_fits(byte: u8, bits: u32, offset: usize, signed: bool) -> bool {
+    let used_bits = bits - (offset as u32 * 7);
+    let payload = byte & 0x7f;
+    let payload_mask = (1_u8 << used_bits) - 1;
+    let unused_mask = 0x7f ^ payload_mask;
+    if !signed {
+        payload & unused_mask == 0
+    } else {
+        let sign_bit = 1_u8 << (used_bits - 1);
+        if payload & sign_bit == 0 {
+            payload & unused_mask == 0
+        } else {
+            payload & unused_mask == unused_mask
         }
     }
 }
