@@ -195,6 +195,7 @@ fn test_decode_offset_u8_out_of_range_terminal_payload() {
             let failure = actual.expect_err("trait decode must preserve malformed status");
             let source = failure.invalid_source().expect("trait decode must preserve codec error context");
             assert_eq!(Leb128DecodeErrorKind::Malformed, source.kind());
+            assert_eq!(offset, source.start_index());
             assert_eq!(offset + 1, source.error_index());
             assert_eq!(Some(2), source.consumed().map(NonZeroUsize::get));
             assert_eq!(None, source.required());
