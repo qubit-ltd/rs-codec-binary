@@ -6,13 +6,46 @@
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
 
+use core::hash::Hash;
+
 use qubit_codec::BigEndian;
+use qubit_codec::ByteOrder;
+use qubit_codec::ByteOrderSpec;
 use qubit_codec::Codec;
 use qubit_codec::LittleEndian;
 use qubit_codec::NativeEndian;
 use qubit_codec_binary::BinaryCodec;
 
 use super::assertions_tests::assert_decoded_eq;
+
+#[derive(Clone, Copy, Default)]
+struct MinimalByteOrder;
+
+impl ByteOrderSpec for MinimalByteOrder {
+    const ORDER: ByteOrder = ByteOrder::BigEndian;
+}
+
+fn assert_hash<T: Hash>() {}
+
+#[test]
+fn test_binary_codec_hash_does_not_require_value_or_marker_hash() {
+    assert_hash::<BinaryCodec<u32, BigEndian>>();
+    assert_hash::<BinaryCodec<f32, BigEndian>>();
+    assert_hash::<BinaryCodec<u8, MinimalByteOrder>>();
+
+    let mut output = [0_u8; 1];
+    let written = unsafe { BinaryCodec::<u8, MinimalByteOrder>::encode(0xa5, &mut output, 0) };
+    assert_eq!(1, written);
+    assert_eq!([0xa5], output);
+    let (decoded, consumed) = unsafe { BinaryCodec::<u8, MinimalByteOrder>::decode(&output, 0) };
+    assert_eq!(0xa5, decoded);
+    assert_eq!(1, consumed.get());
+}
+
+#[test]
+fn test_binary_codec_structural_equality_remains_available_for_integers() {
+    assert_eq!(BinaryCodec::<u32, BigEndian>::default(), BinaryCodec::default());
+}
 
 #[test]
 fn test_native_endian_round_trip_matches_platform_order() {
