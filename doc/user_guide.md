@@ -154,7 +154,9 @@ trusted checkpoint instead of automatically treating the remaining bytes as
 the next field. Direct codec calls do not advance a caller-owned cursor.
 Incomplete input has no consumed count; retain its prefix when the outer layer
 can supply more bytes. The decoder borrows the supplied slice and never owns or
-extends that input.
+extends that input. If more bytes may arrive, retain the incomplete prefix, append
+the new bytes, and retry. If input is still incomplete at final EOF, the outer
+caller must handle it as truncation.
 
 The checked single-value path returns
 `TranscodeDecodeError<Leb128DecodeError>`. Framework failures such as an empty
@@ -197,7 +199,7 @@ Choose the next action according to the input boundary and error layer:
 | Input | Error layer | Application action |
 | --- | --- | --- |
 | Empty slice | Framework `IncompleteInput` | Check the boundary. If more data may arrive, retain the input and retry after the outer layer supplies it. |
-| `[0xac]` | Domain `Incomplete` | This call failed; the outer layer may append data and retry. Reject it if the protocol has reached final EOF. |
+| `[0xac]` | Domain `Incomplete` | This call failed; the outer layer may append data and retry. The outer caller must handle it as truncation if the protocol has reached final EOF. |
 | `[0x80, 0x00]` under `Strict` | Domain `NonCanonical` | Reject it under this protocol. Select `NonStrict` only when the protocol allows that representation; do not downgrade automatically. |
 | `[0x01, 0x02]` | Framework `TrailingInput` | Check the single-value slice boundary or use a record reader; do not silently discard the trailing byte. |
 
