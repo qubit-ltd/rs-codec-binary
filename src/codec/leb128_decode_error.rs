@@ -88,8 +88,10 @@ impl Leb128DecodeError {
     ///
     /// # Panics
     ///
-    /// Panics when the consumed span end overflows `usize`, or when
-    /// `error_index` is outside the consumed span.
+    /// Panics when the inclusive consumed interval's last index,
+    /// `start_index + (consumed - 1)`, overflows `usize`, or when
+    /// `error_index` is outside that interval. The last index may be
+    /// `usize::MAX`.
     pub const fn malformed(start_index: usize, error_index: usize, consumed: NonZeroUsize) -> Self {
         assert_error_index_in_consumed_span(start_index, error_index, consumed);
         Self {
