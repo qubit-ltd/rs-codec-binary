@@ -7,7 +7,6 @@ authors = ["Haixing Hu <starfish.hu@gmail.com>"]
 license = "Apache-2.0"
 repository = "https://github.com/qubit-ltd/rs-codec-binary"
 description = "Buffer-oriented binary codecs for Rust"
-homepage = "https://github.com/qubit-ltd/rs-codec-binary"
 documentation = "https://docs.rs/qubit-codec-binary"
 readme = "README.md"
 keywords = ["codec", "binary", "leb128", "zigzag", "qubit"]
@@ -49,3 +48,7 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage)'] }
 
 [workspace]
 exclude = ["fuzz"]
+
+[workspace.metadata.rs-infra.path-dependencies."../rs-codec"]
+git = "https://github.com/qubit-ltd/rs-codec.git"
+branch = "dev-starfish"
