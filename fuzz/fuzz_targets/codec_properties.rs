@@ -330,6 +330,24 @@ fn assert_decode_result_metadata<T>(
     result: &Result<(T, NonZeroUsize), Leb128DecodeError>,
     strict: bool,
 ) {
+    assert!(max_bytes >= 1);
+    let must_be_malformed = input.get(..max_bytes).is_some_and(|full_width| {
+        full_width[..max_bytes - 1]
+            .iter()
+            .all(|byte| byte & 0x80 != 0)
+            && {
+                let last_byte = full_width[max_bytes - 1];
+                last_byte & 0x80 != 0
+                    || !final_payload_fits(last_byte, bits, max_bytes - 1, signed)
+            }
+    });
+    if must_be_malformed {
+        assert!(
+            result.as_ref().is_err_and(Leb128DecodeError::is_malformed),
+            "full-width input with an invalid final payload must be malformed: {input:?}"
+        );
+    }
+
     match result {
         Ok((_, consumed)) => {
             let consumed = consumed.get();
