@@ -169,3 +169,40 @@ fn test_decode_offset_truncated_u8_terminal_payload() {
     check::<Leb128Codec<u8, NonStrict>>(Leb128Codec::<u8, NonStrict>::decode);
     check::<Leb128Codec<u8, Strict>>(Leb128Codec::<u8, Strict>::decode);
 }
+
+#[test]
+fn test_decode_offset_u8_out_of_range_terminal_payload() {
+    fn check<C>(decode: unsafe fn(&[u8], usize) -> DecodeResult<u8>)
+    where
+        C: Codec<Value = u8, Unit = u8, DecodeError = Leb128DecodeError> + Default,
+    {
+        let payload = [0x81, 0x02];
+        for offset in [0, 3] {
+            let mut input: Vec<u8> = [0x00, 0x80, 0xff].into_iter().cycle().take(offset).collect();
+            input.extend_from_slice(&payload);
+
+            // SAFETY: The two-byte fixture is readable at every tested offset.
+            let actual = unsafe { decode(&input, offset) };
+            let error = actual.expect_err("out-of-range terminal payload must be malformed");
+            assert_eq!(Leb128DecodeErrorKind::Malformed, error.kind());
+            assert_eq!(offset, error.start_index());
+            assert_eq!(offset + 1, error.error_index());
+            assert_eq!(Some(2), error.consumed().map(NonZeroUsize::get));
+            assert_eq!(None, error.required());
+
+            // SAFETY: The codec requires one readable byte at the supplied offset.
+            let actual = unsafe { Codec::decode(&mut C::default(), &input, offset) };
+            let failure = actual.expect_err("trait decode must preserve malformed status");
+            let source = failure.invalid_source().expect("trait decode must preserve codec error context");
+            assert_eq!(Leb128DecodeErrorKind::Malformed, source.kind());
+            assert_eq!(offset + 1, source.error_index());
+            assert_eq!(Some(2), source.consumed().map(NonZeroUsize::get));
+            assert_eq!(None, source.required());
+            assert_eq!(Some(nonzero(2)), failure.consumed_units());
+            assert_eq!(None, failure.required_total());
+        }
+    }
+
+    check::<Leb128Codec<u8, NonStrict>>(Leb128Codec::<u8, NonStrict>::decode);
+    check::<Leb128Codec<u8, Strict>>(Leb128Codec::<u8, Strict>::decode);
+}
