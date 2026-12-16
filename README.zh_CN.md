@@ -41,7 +41,7 @@ let compact_len = unsafe {
 assert_eq!(&[0xac, 0x02], &compact[..compact_len]);
 ```
 
-普通的单值转换建议优先使用 qubit-codec 提供的检查型 adapter。它们将 unsafe 边界封装在 adapter 内部。
+普通的单值转换建议优先使用 `qubit-codec` 提供的检查型 adapter。它们将 unsafe 边界封装在 adapter 内部。
 
 ```rust
 use qubit_codec::{
