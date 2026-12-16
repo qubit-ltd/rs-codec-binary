@@ -64,9 +64,11 @@ assert_eq!(300, decoded);
 ```
 
 The decoder borrows the input slice for the call. When decoding reports
-incomplete input, the outer caller must retain the truncated bytes, append
-newly received bytes, and retry. The checked encoder returns an owned byte
-buffer. Its errors distinguish a value outside the codec's range, output
+incomplete input and more input can still arrive, the outer caller must retain
+the truncated bytes, append newly received bytes, and retry. If input remains
+incomplete at final EOF, the outer caller must handle it as truncation. The
+checked encoder returns an owned byte buffer. Its errors distinguish a value
+outside the codec's range, output
 capacity overflow, and allocation failure.
 
 `CodecValueDecoder::decode` expects a slice containing exactly one value. An
@@ -152,11 +154,11 @@ next-field boundary. For example, decoding `80 80 01 2a` as `u8` reports
 of the rejected over-width value. Recover at an outer framing boundary or a
 trusted checkpoint instead of automatically treating the remaining bytes as
 the next field. Direct codec calls do not advance a caller-owned cursor.
-Incomplete input has no consumed count; retain its prefix when the outer layer
-can supply more bytes. The decoder borrows the supplied slice and never owns or
-extends that input. If more bytes may arrive, retain the incomplete prefix, append
-the new bytes, and retry. If input is still incomplete at final EOF, the outer
-caller must handle it as truncation.
+Incomplete input has no consumed count. The decoder borrows the supplied slice
+and never owns or extends that input. If more input can still arrive, the outer
+caller must retain the incomplete prefix, append the new bytes, and retry. If
+input remains incomplete at final EOF, the outer caller must handle it as
+truncation.
 
 The checked single-value path returns
 `TranscodeDecodeError<Leb128DecodeError>`. Framework failures such as an empty

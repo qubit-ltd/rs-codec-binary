@@ -65,9 +65,10 @@ let decoded = decoder.decode(&encoded).expect("encoded value is valid");
 assert_eq!(300, decoded);
 ```
 
-The decoder borrows its input slice. If it reports incomplete input, the outer
-caller must retain those bytes, append newly received data, and retry. If the input
-is still incomplete at final EOF, the outer caller must handle it as truncation.
+The decoder borrows its input slice. If it reports incomplete input and more
+input can still arrive, the outer caller must retain those bytes, append newly
+received data, and retry. If the input is still incomplete at final EOF, the
+outer caller must handle it as truncation.
 The checked encoder returns an owned byte buffer; its errors distinguish a value
 outside the codec's range, output-capacity overflow, and allocation failure.
 

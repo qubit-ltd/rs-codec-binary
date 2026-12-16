@@ -19,11 +19,12 @@
 //! For ordinary one-value conversion, prefer
 //! [`qubit_codec::CodecValueEncoder`] and
 //! [`qubit_codec::CodecValueDecoder`]. The decoder reads from a borrowed input
-//! slice. If decoding reports incomplete input, the outer caller must retain
-//! the truncated bytes, append newly received bytes, and retry. If input is
-//! still incomplete at final EOF, the outer caller must handle it as
-//! truncation. The encoder returns an owned buffer and distinguishes codec
-//! value-range errors from output-capacity overflow and allocation failure.
+//! slice. If decoding reports incomplete input and more input can still
+//! arrive, the outer caller must retain the truncated bytes, append newly
+//! received bytes, and retry. If input remains incomplete at final EOF, the
+//! outer caller must handle it as truncation. The encoder returns an owned
+//! buffer and distinguishes codec value-range errors from output-capacity
+//! overflow and allocation failure.
 //! These checked adapters keep the unsafe boundary inside the adapter:
 //!
 //! ```
