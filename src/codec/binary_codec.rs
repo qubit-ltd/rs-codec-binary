@@ -38,6 +38,13 @@ use qubit_utils::nonzero;
 ///   byte scalar implementations accept any [`ByteOrderSpec`] marker because
 ///   byte order does not affect one-byte values.
 ///
+/// # Trait Bounds
+///
+/// The manual [`Hash`] implementation has no bounds on `T` or `O`. The derived
+/// `PartialEq` and `Eq` implementations require the corresponding traits on
+/// both type parameters. Generic uses such as `HashMap` still require `Eq`
+/// even though hashing itself has no type-parameter bounds.
+///
 /// # Examples
 ///
 /// ```
