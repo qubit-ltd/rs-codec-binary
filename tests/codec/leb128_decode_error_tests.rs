@@ -96,3 +96,29 @@ fn test_malformed_rejects_error_index_outside_consumed_span() {
     let overflow = std::panic::catch_unwind(|| Leb128DecodeError::malformed(usize::MAX, usize::MAX, consumed));
     assert!(overflow.is_err());
 }
+
+#[test]
+fn test_invalid_errors_allow_last_consumed_index_at_usize_max() {
+    let malformed = Leb128DecodeError::malformed(usize::MAX, usize::MAX, NonZeroUsize::MIN);
+    let noncanonical = Leb128DecodeError::noncanonical(usize::MAX, NonZeroUsize::MIN);
+
+    assert_eq!(usize::MAX, malformed.start_index());
+    assert_eq!(usize::MAX, malformed.error_index());
+    assert_eq!(Some(NonZeroUsize::MIN), malformed.consumed());
+    assert_eq!(usize::MAX, noncanonical.start_index());
+    assert_eq!(usize::MAX, noncanonical.error_index());
+    assert_eq!(Some(NonZeroUsize::MIN), noncanonical.consumed());
+}
+
+#[test]
+fn test_invalid_errors_reject_consumed_span_overflow_at_usize_max() {
+    let consumed = nonzero(2);
+
+    let malformed = std::panic::catch_unwind(|| {
+        Leb128DecodeError::malformed(usize::MAX, usize::MAX, consumed)
+    });
+    let noncanonical = std::panic::catch_unwind(|| Leb128DecodeError::noncanonical(usize::MAX, consumed));
+
+    assert!(malformed.is_err());
+    assert!(noncanonical.is_err());
+}

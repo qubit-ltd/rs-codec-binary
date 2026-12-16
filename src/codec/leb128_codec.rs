@@ -900,6 +900,8 @@ fn is_canonical_sleb_terminal(offset: usize, previous_byte: u8, byte: u8) -> boo
 /// The caller must guarantee that `output.as_mut_ptr().add(index)` is valid to
 /// write the full canonical LEB128 representation of `value`.
 unsafe fn write_uleb_unchecked(output: &mut [u8], index: usize, mut value: u128) -> usize {
+    debug_assert!(output.len().saturating_sub(index) >= uleb_encoded_len(value));
+
     let mut offset = 0;
     loop {
         let mut byte = (value & 0x7F) as u8;
@@ -954,6 +956,8 @@ pub(in crate::codec) fn uleb_encoded_len(mut value: u128) -> usize {
 /// The caller must guarantee that `output.as_mut_ptr().add(index)` is valid to
 /// write the full canonical LEB128 representation of `value`.
 unsafe fn write_sleb_unchecked(output: &mut [u8], index: usize, mut value: i128) -> usize {
+    debug_assert!(output.len().saturating_sub(index) >= sleb_encoded_len(value));
+
     let mut offset = 0;
     loop {
         let mut byte = (value & 0x7F) as u8;
