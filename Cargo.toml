@@ -33,7 +33,7 @@ sanitizers = ["address"]
 [dependencies]
 thiserror = "^2.0"
 qubit-utils = "^0.4"
-qubit-codec = { version = "^0.18", path = "../rs-codec" }
+qubit-codec = { version = "^0.18" }
 
 
 [dev-dependencies]
