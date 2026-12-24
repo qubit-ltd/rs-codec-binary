@@ -15,7 +15,7 @@
 
 ```toml
 [dependencies]
-qubit-codec-binary = "0.9"
+qubit-codec-binary = "0.10"
 qubit-codec = "0.18"
 ```
 
