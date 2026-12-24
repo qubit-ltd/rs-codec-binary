@@ -237,9 +237,9 @@ dependencies = [
 
 [[package]]
 name = "qubit-codec"
-version = "0.18.1"
+version = "0.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b5d355ba8b3654b06909d40afff05936d361634f3477e9b0e79de223c23772c"
+checksum = "79b9038a409b2faee79f777628f27104cea1b6c270f1ba6e9a327f77b2981c63"
 dependencies = [
  "qubit-utils",
  "thiserror",
